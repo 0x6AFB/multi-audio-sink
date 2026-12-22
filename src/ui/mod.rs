@@ -1,3 +1,4 @@
+pub mod ascii;
 pub mod combine;
 pub mod confirm;
 pub mod devices;
@@ -13,7 +14,7 @@ use crate::app::{App, Screen};
 use crate::ui::widgets::render_notification;
 
 /// Top-level render dispatch
-pub fn render(f: &mut Frame, app: &App, tick: u64) {
+pub fn render(f: &mut Frame, app: &App, tick: u64, ascii: bool) {
     // Fill background
     let area = f.area();
     f.render_widget(
@@ -42,4 +43,7 @@ pub fn render(f: &mut Frame, app: &App, tick: u64) {
 
     // Notification banner always on top
     render_notification(f, app);
+    if ascii {
+        ascii::convert(f.buffer_mut());
+    }
 }

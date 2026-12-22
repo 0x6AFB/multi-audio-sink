@@ -319,7 +319,7 @@ fn render_hints(f: &mut Frame, app: &App, area: Rect) {
         CombineStepState::SelectDevices => hint_line(&[
             ("↑↓/jk", "navigate"),
             ("Space", "select/deselect"),
-            ("Enter", "next (need ≥2)"),
+            ("Enter", "next (need 2+)"),
             ("Esc", "cancel"),
         ]),
         CombineStepState::NameGroup => hint_line(&[

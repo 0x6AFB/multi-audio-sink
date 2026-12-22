@@ -127,11 +127,14 @@ cargo build --release
 
 ```bash
 mas                  # Launch normally
+mas --ascii          # Use ASCII icons and bars, keeping Unicode borders
 mas --debug          # Enable step-by-step debug logging to mas_debug.log
 mas --tick-rate 100  # Faster animation (ms)
 mas --no-health-check  # Skip pactl connectivity check
 mas --help
 ```
+
+In `--ascii` mode, `*` marks the default output, `+` marks combined outputs, and `M` means muted. Colours stay enabled. Unmapped non-ASCII characters in names appear as `?` on screen. The original names are unchanged.
 
 The interface is fully keyboard-driven and designed to be self-explanatory.
 

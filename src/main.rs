@@ -26,9 +26,13 @@ use crate::audio::backend::AudioBackend;
     name = "mas",
     version = "0.1.0",
     about = "Human-friendly TUI for PipeWire/PulseAudio audio management",
-    long_about = "Multi Audio Sink — manage your Linux audio outputs without memorizing commands.\n\nRequires PipeWire (or PulseAudio) with pactl available.",
+    long_about = "Multi Audio Sink - manage your Linux audio outputs without memorizing commands.\n\nRequires PipeWire (or PulseAudio) with pactl available.",
 )]
 struct Cli {
+    /// Use ASCII icons and volume bars while keeping Unicode borders
+    #[arg(long)]
+    ascii: bool,
+
     /// Tick rate in milliseconds (controls notification expiry checks)
     #[arg(short, long, default_value = "250")]
     tick_rate: u64,
@@ -38,7 +42,7 @@ struct Cli {
     no_health_check: bool,
 
     /// Enable debug logging to a file (default path: mas_debug.log).
-    /// All events — pactl calls, parse results, key presses, state transitions —
+    /// All events (pactl calls, parse results, key presses, state transitions)
     /// are recorded step-by-step with millisecond timestamps.
     ///
     /// Examples:
@@ -54,15 +58,18 @@ struct Cli {
 #[tokio::main]
 async fn main() -> Result<()> {
     let cli = Cli::parse();
+    let display = |text: String| {
+        if cli.ascii { ui::ascii::text(&text) } else { text }
+    };
 
     // ── Debug logger init ─────────────────────────────────────────────────
     if let Some(ref log_path) = cli.debug {
         match logger::init(log_path) {
             Ok(()) => {
-                eprintln!("Multi Audio Sink: debug logging enabled → {}", log_path);
+                eprintln!("{}", display(format!("Multi Audio Sink: debug logging enabled → {}", log_path)));
             }
             Err(e) => {
-                eprintln!("Multi Audio Sink: WARNING — could not open log file {:?}: {}", log_path, e);
+                eprintln!("{}", display(format!("Multi Audio Sink: WARNING — could not open log file {:?}: {}", log_path, e)));
             }
         }
     }
@@ -90,11 +97,11 @@ async fn main() -> Result<()> {
         dlog!("INIT", "Running health check (pactl info)");
         match backend.check_health().await {
             Ok(server_name) => {
-                eprintln!("Multi Audio Sink: connected to {}", server_name);
+                eprintln!("{}", display(format!("Multi Audio Sink: connected to {}", server_name)));
                 dlog!("INIT", "Health check passed: server={:?}", server_name);
             }
             Err(e) => {
-                eprintln!("Multi Audio Sink: Warning — {}", e);
+                eprintln!("{}", display(format!("Multi Audio Sink: Warning — {}", e)));
                 eprintln!("Launching anyway. Press F5 to retry after starting PipeWire.");
                 dlog!("INIT", "Health check FAILED: {}", e);
             }
@@ -133,7 +140,7 @@ async fn main() -> Result<()> {
     dlog!("INIT", "Terminal ready, starting event loop");
 
     // ── Run ───────────────────────────────────────────────────────────────
-    let result = run_app(&mut terminal, &mut app, cli.tick_rate).await;
+    let result = run_app(&mut terminal, &mut app, cli.tick_rate, cli.ascii).await;
 
     // ── Terminal restore ──────────────────────────────────────────────────
     disable_raw_mode()?;
@@ -144,12 +151,12 @@ async fn main() -> Result<()> {
 
     if let Err(e) = result {
         dlog!("INIT", "FATAL error from run_app: {}", e);
-        eprintln!("Multi Audio Sink exited with error: {}", e);
+        eprintln!("{}", display(format!("Multi Audio Sink exited with error: {}", e)));
         std::process::exit(1);
     }
 
     dlog!("INIT", "Clean exit");
-    println!("Multi Audio Sink — goodbye!");
+    println!("{}", display("Multi Audio Sink — goodbye!".into()));
     Ok(())
 }
 
@@ -159,6 +166,7 @@ async fn run_app(
     terminal: &mut Terminal<CrosstermBackend<io::Stdout>>,
     app: &mut App,
     tick_rate_ms: u64,
+    ascii: bool,
 ) -> Result<()> {
     let tick_rate = Duration::from_millis(tick_rate_ms);
     let mut last_tick = Instant::now();
@@ -168,7 +176,7 @@ async fn run_app(
 
     loop {
         // Draw
-        terminal.draw(|f| ui::render(f, app, animation_tick))?;
+        terminal.draw(|f| ui::render(f, app, animation_tick, ascii))?;
 
         // Poll for events with a timeout equal to tick rate
         let timeout = tick_rate
